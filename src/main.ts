@@ -5,6 +5,7 @@ import { countdown, dailyId, dailySeed, displayDay, nextReset, practiceSeed } fr
 import { store, streak, storageAvailable, type Mode } from './store.ts';
 import { context, type Play } from './game.ts';
 import { cover } from './covers.ts';
+import { mountSpotlight, spotlightMarkup } from './spotlight.ts';
 import { copy, esc, fmt, get, icon, thumbnail, tone } from './ui.ts';
 
 const portable = import.meta.env.MODE === 'portable';
@@ -26,7 +27,9 @@ const dailyGames = games.filter((g) => g.daily);
 const showcase = ['apex', 'spectrum', 'lockdown', 'one-shot', 'stacked'];
 const libraryOrder = [...showcase, ...games.map((game) => game.id).filter((id) => !showcase.includes(id))];
 let featuredIndex = 0;
+let disposeSpotlight: (() => void) | undefined;
 const gameFor = (id: string) => games.find((game) => game.id === id);
+const featuredGames = showcase.map((id) => gameFor(id)!);
 const achievements = () =>
   [
     ['First clear', 'Finish any game.', store.state.played > 0],
@@ -102,36 +105,9 @@ function card(game: GameMeta) {
   const fav = store.state.favorites.includes(game.id);
   return `<article class="card" style="--accent:${game.accent};--ink:${game.ink}"><a data-nav href="${gamePath(game.id)}" class="card-link" aria-label="Play ${game.name}"><div class="thumb">${cover(game)}<div class="card-status">${status(game)}</div></div><div class="card-info"><div class="card-title"><h3>${game.name}</h3><span class="card-arrow">${icon('arrow', 17)}</span></div><p>${game.description}</p><div class="card-meta"><span>${game.categories.join(' · ')}</span><span class="difficulty ${game.difficulty.toLowerCase()}"><i></i>${game.difficulty}</span></div></div></a><button class="card-fav ${fav ? 'saved' : ''}" data-fav="${game.id}" aria-label="Favorite ${game.name}" aria-pressed="${fav}">${icon('star', 16)}</button></article>`;
 }
-function featuredView() {
-  const activeGame = gameFor(showcase[featuredIndex])!;
-  const length = showcase.length;
-  const offsets = [-2, -1, 1, 2];
-  return `<div class="spotlight-stage">
-    ${offsets
-      .map((offset) => {
-        const index = (featuredIndex + offset + length) % length;
-        const game = gameFor(showcase[index])!;
-        return `<button class="spotlight-peek peek-${offset < 0 ? 'left' : 'right'} peek-${Math.abs(offset)}" data-feature-index="${index}" aria-label="Feature ${game.name}" style="--accent:${game.accent};--ink:${game.ink}">${cover(game)}</button>`;
-      })
-      .join('')}
-    <article class="spotlight-main" style="--accent:${activeGame.accent};--ink:${activeGame.ink}">
-      ${cover(activeGame)}
-      <div class="spotlight-copy">
-        <span class="spotlight-category"><i></i> ${activeGame.daily ? 'Featured daily' : 'Featured arcade'}</span>
-        <h1>${activeGame.name}</h1>
-        <p>${activeGame.description}</p>
-        <div class="spotlight-actions"><a class="btn spotlight-play" data-nav href="${gamePath(activeGame.id)}${activeGame.daily ? '?mode=daily' : ''}">${icon('play', 17)} Play now</a><span>${activeGame.categories[0]}</span></div>
-      </div>
-    </article>
-  </div>
-  <div class="spotlight-controls">
-    <div class="spotlight-dots" aria-label="Featured games">${showcase.map((id, i) => `<button data-feature-index="${i}" data-feature-dot aria-label="Show ${gameFor(id)!.name}" aria-pressed="${i === featuredIndex}"></button>`).join('')}</div>
-    <div class="spotlight-arrows"><button class="btn icon-btn subtle" data-feature-step="-1" aria-label="Previous featured game">${icon('back', 15)}</button><button class="btn icon-btn subtle" data-feature-step="1" aria-label="Next featured game">${icon('arrow', 15)}</button></div>
-  </div>`;
-}
 function library() {
   const completed = dailyGames.filter((g) => store.result(g.id, day)).length;
-  return `<section class="spotlight" aria-label="Featured games">${featuredView()}</section>
+  return `${spotlightMarkup(featuredGames)}
   <section class="library-section" id="library" aria-label="Game library">
     <div class="section-heading"><div><h2 id="library-title">Game library <span class="counter">14</span></h2><p class="sr-only" id="library-count" role="status"></p></div><a href="/daily/" data-nav class="text-link library-daily">Daily challenges ${icon('arrow', 16)}</a></div>
     <div class="filterbar"><div class="filters" aria-label="Categories">${categories.map((val) => `<button data-category="${val}" aria-pressed="${category === val}">${val}</button>`).join('')}</div><div class="collections"><button data-collection="recent" aria-pressed="${collection === 'recent'}">${icon('clock', 16)} Recent</button><button data-collection="favorites" aria-pressed="${collection === 'favorites'}">${icon('star', 16)} Favorites</button></div></div>
@@ -235,6 +211,8 @@ function applyTheme() {
   document.documentElement.dataset.theme = store.state.theme;
 }
 function render() {
+  disposeSpotlight?.();
+  disposeSpotlight = undefined;
   abort?.abort();
   abort = undefined;
   active = false;
@@ -264,6 +242,11 @@ function render() {
   applyTheme();
   populate();
   portableLinks(app);
+  const panel = app.querySelector<HTMLElement>('.spotlight');
+  if (panel)
+    disposeSpotlight = mountSpotlight(panel, featuredGames, featuredIndex, portable, (index) => {
+      featuredIndex = index;
+    });
   if (g && params.get('mode') === 'daily')
     app.querySelector<HTMLElement>('[data-start="daily"]:not([disabled])')?.focus({ preventScroll: true });
 }
@@ -369,19 +352,6 @@ app.addEventListener('click', (e) => {
     const next = el.dataset.collection;
     navigate(collection === next ? '/' : '/?view=' + next);
     get(app, `[data-collection="${next}"]`).focus({ preventScroll: true });
-  }
-  if (el.dataset.featureIndex || el.dataset.featureStep) {
-    const step = Number(el.dataset.featureStep ?? 0);
-    featuredIndex = el.dataset.featureIndex
-      ? Number(el.dataset.featureIndex)
-      : (featuredIndex + step + showcase.length) % showcase.length;
-    const panel = get(app, '.spotlight');
-    panel.innerHTML = featuredView();
-    portableLinks(panel);
-    get(
-      panel,
-      step ? `[data-feature-step="${step}"]` : `[data-feature-dot][data-feature-index="${featuredIndex}"]`,
-    ).focus({ preventScroll: true });
   }
   const mode = el.dataset.start || el.dataset.restart;
   if (mode) {
