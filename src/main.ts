@@ -1,9 +1,11 @@
 import './style.css';
+import './dashboard.css';
 import { categories, games, gamePath, type Category, type GameMeta } from './registry.ts';
 import { countdown, dailyId, dailySeed, displayDay, nextReset, practiceSeed } from './daily.ts';
 import { store, streak, storageAvailable, type Mode } from './store.ts';
 import { context, type Play } from './game.ts';
-import { copy, esc, fmt, get, heroArt, icon, thumbnail, tone } from './ui.ts';
+import { cover } from './covers.ts';
+import { copy, esc, fmt, get, icon, thumbnail, tone } from './ui.ts';
 
 const portable = import.meta.env.MODE === 'portable';
 const route = () =>
@@ -21,7 +23,9 @@ let category: Category = 'All Games',
   search = '',
   collection: 'all' | 'recent' | 'favorites' = 'all';
 const dailyGames = games.filter((g) => g.daily);
-const featured = ['spectrum', 'apex', 'ballpark', 'intersection'];
+const showcase = ['apex', 'spectrum', 'lockdown', 'one-shot', 'stacked'];
+const libraryOrder = [...showcase, ...games.map((game) => game.id).filter((id) => !showcase.includes(id))];
+let featuredIndex = 0;
 const gameFor = (id: string) => games.find((game) => game.id === id);
 const achievements = () =>
   [
@@ -39,19 +43,50 @@ const achievements = () =>
         .size >= 5,
     ],
   ] as const;
+const brand = `<a data-nav href="/" class="brand" aria-label="RHS-Unblocked home"><img src="/logo.svg" alt="" width="38" height="38"><span>RHS<span class="brand-dash">-</span>Unblocked</span></a>`;
+
+function sidebar(path: string) {
+  const activeView = path === '/' && collection === 'favorites' ? '/?view=favorites' : path;
+  const dailyDone = dailyGames.filter((game) => store.result(game.id, day)).length;
+  const quickPlay = [...new Set([...store.state.recent, 'apex', 'spectrum', 'lockdown', 'stacked'])]
+    .slice(0, 4)
+    .map((id) => gameFor(id)!);
+  return `<aside class="sidebar">
+    ${brand}
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      ${[
+        ['/', 'grid', 'Library'],
+        ['/daily/', 'calendar', 'Daily'],
+        ['/?view=favorites', 'star', 'Saved'],
+        ['/stats/', 'chart', 'Stats'],
+      ]
+        .map(
+          ([href, glyph, label]) =>
+            `<a data-nav href="${href}" ${activeView === href ? 'aria-current="page"' : ''}>${icon(glyph, 17)}<span>${label}</span></a>`,
+        )
+        .join('')}
+    </nav>
+    <section class="quick-play" aria-label="Quick play">
+      <h2>Quick play</h2>
+      ${quickPlay.map((game) => `<a data-nav href="${gamePath(game.id)}" style="--accent:${game.accent};--ink:${game.ink}"><span class="quick-art">${cover(game)}</span><span><b>${game.name}</b><small>${game.categories[0]}</small></span>${icon('play', 13)}</a>`).join('')}
+    </section>
+    <a data-nav href="/daily/" class="daily-widget">
+      <span>${icon('calendar', 15)}<b>Daily challenges</b><small>${dailyDone}/12</small></span>
+      <progress value="${dailyDone}" max="12" aria-label="Daily challenges completed"></progress>
+      ${clock()}
+    </a>
+  </aside>`;
+}
 function header(path: string) {
-  return `<header class="header"><div class="wrap topbar"><a data-nav href="/" class="brand"><img src="/logo.svg" alt="" width="37" height="37"><span>RHS<span class="brand-dash">-</span>Unblocked</span></a><nav aria-label="Main navigation">${[
-    ['/', 'grid', 'Library'],
-    ['/daily/', 'calendar', 'Daily'],
-    ['/stats/', 'chart', 'Stats'],
-  ]
-    .map(
-      ([href, glyph, label]) =>
-        `<a data-nav href="${href}" ${path === href ? 'aria-current="page"' : ''}>${icon(glyph, 16)}<span>${label}</span></a>`,
-    )
-    .join(
-      '',
-    )}</nav><div class="top-actions"><button data-random class="btn subtle" aria-label="Random game">${icon('shuffle', 16)} <span>Random game</span></button><a data-nav href="/settings/" class="btn icon-btn subtle" aria-label="Settings" title="Settings" ${path === '/settings/' ? 'aria-current="page"' : ''}>${icon('settings', 17)}</a></div></div></header>`;
+  return `<header class="dashboard-top">
+    <form class="dashboard-search" role="search"><label for="game-search">${icon('search', 17)}<span class="sr-only">Search games</span></label><input id="game-search" type="search" placeholder="Search for games" value="${esc(search)}" autocomplete="off"><kbd aria-hidden="true">/</kbd></form>
+    <div class="top-actions">
+      <a data-nav href="/?view=favorites" class="btn icon-btn subtle top-saved" aria-label="Saved games" title="Saved games">${icon('star', 17)}</a>
+      <button data-random class="btn icon-btn subtle" aria-label="Random game" title="Random game">${icon('shuffle', 17)}</button>
+      <a data-nav href="/settings/" class="btn icon-btn subtle" aria-label="Settings" title="Settings" ${path === '/settings/' ? 'aria-current="page"' : ''}>${icon('settings', 17)}</a>
+      <a data-nav href="/stats/" class="profile-link" aria-label="Personal stats"><span class="profile-mark">${icon('bolt', 17)}</span><span><b>Local player</b><small>Personal stats</small></span></a>
+    </div>
+  </header>`;
 }
 const footer = `<footer class="footer"><div class="wrap"><span><b>RHS-Unblocked</b><span class="footer-divider"> / </span>Independent browser arcade</span><span>Independently developed. No official school affiliation.</span></div></footer>`;
 function clock() {
@@ -65,18 +100,43 @@ function status(game: GameMeta) {
 }
 function card(game: GameMeta) {
   const fav = store.state.favorites.includes(game.id);
-  return `<article class="card" style="--accent:${game.accent};--ink:${game.ink}"><a data-nav href="${gamePath(game.id)}" class="card-link" aria-label="Play ${game.name}"><div class="thumb">${thumbnail(game)}<div class="card-status">${status(game)}</div></div><div class="card-info"><div class="card-title"><h3>${game.name}</h3><span class="card-arrow">${icon('arrow', 17)}</span></div><p>${game.description}</p><div class="card-meta"><span>${game.categories.join(' · ')}</span><span class="difficulty ${game.difficulty.toLowerCase()}"><i></i>${game.difficulty}</span></div></div></a><button class="card-fav ${fav ? 'saved' : ''}" data-fav="${game.id}" aria-label="Favorite ${game.name}" aria-pressed="${fav}">${icon('star', 16)}</button></article>`;
+  return `<article class="card" style="--accent:${game.accent};--ink:${game.ink}"><a data-nav href="${gamePath(game.id)}" class="card-link" aria-label="Play ${game.name}"><div class="thumb">${cover(game)}<div class="card-status">${status(game)}</div></div><div class="card-info"><div class="card-title"><h3>${game.name}</h3><span class="card-arrow">${icon('arrow', 17)}</span></div><p>${game.description}</p><div class="card-meta"><span>${game.categories.join(' · ')}</span><span class="difficulty ${game.difficulty.toLowerCase()}"><i></i>${game.difficulty}</span></div></div></a><button class="card-fav ${fav ? 'saved' : ''}" data-fav="${game.id}" aria-label="Favorite ${game.name}" aria-pressed="${fav}">${icon('star', 16)}</button></article>`;
+}
+function featuredView() {
+  const activeGame = gameFor(showcase[featuredIndex])!;
+  const length = showcase.length;
+  const offsets = [-2, -1, 1, 2];
+  return `<div class="spotlight-stage">
+    ${offsets
+      .map((offset) => {
+        const index = (featuredIndex + offset + length) % length;
+        const game = gameFor(showcase[index])!;
+        return `<button class="spotlight-peek peek-${offset < 0 ? 'left' : 'right'} peek-${Math.abs(offset)}" data-feature-index="${index}" aria-label="Feature ${game.name}" style="--accent:${game.accent};--ink:${game.ink}">${cover(game)}</button>`;
+      })
+      .join('')}
+    <article class="spotlight-main" style="--accent:${activeGame.accent};--ink:${activeGame.ink}">
+      ${cover(activeGame)}
+      <div class="spotlight-copy">
+        <span class="spotlight-category"><i></i> ${activeGame.daily ? 'Featured daily' : 'Featured arcade'}</span>
+        <h1>${activeGame.name}</h1>
+        <p>${activeGame.description}</p>
+        <div class="spotlight-actions"><a class="btn spotlight-play" data-nav href="${gamePath(activeGame.id)}${activeGame.daily ? '?mode=daily' : ''}">${icon('play', 17)} Play now</a><span>${activeGame.categories[0]}</span></div>
+      </div>
+    </article>
+  </div>
+  <div class="spotlight-controls">
+    <div class="spotlight-dots" aria-label="Featured games">${showcase.map((id, i) => `<button data-feature-index="${i}" data-feature-dot aria-label="Show ${gameFor(id)!.name}" aria-pressed="${i === featuredIndex}"></button>`).join('')}</div>
+    <div class="spotlight-arrows"><button class="btn icon-btn subtle" data-feature-step="-1" aria-label="Previous featured game">${icon('back', 15)}</button><button class="btn icon-btn subtle" data-feature-step="1" aria-label="Next featured game">${icon('arrow', 15)}</button></div>
+  </div>`;
 }
 function library() {
   const completed = dailyGames.filter((g) => store.result(g.id, day)).length;
-  return `<section class="hero"><div class="hero-inner"><div class="eyebrow hero-label">${icon('bolt', 15)} Independent browser arcade</div><h1>The daily<br>arcade<span>.</span></h1><p>Fourteen original games. Fresh challenges every day.</p><div class="hero-actions"><a href="/daily/" data-nav class="btn primary">${icon('play', 17)} Play today’s challenges</a><button class="btn ghost" data-random>${icon('shuffle', 16)} Surprise me</button></div></div>${heroArt()}</section>
-  <section class="home-section featured"><div class="section-heading"><div><div class="eyebrow"><span class="live-dot"></span> Today’s lineup</div><h2>Featured dailies</h2></div><div class="section-actions">${clock()}<a href="/daily/" data-nav class="text-link">View all 12 ${icon('arrow', 15)}</a></div></div><div class="featured-grid">${featured
-    .map((id) => {
-      const g = gameFor(id)!;
-      return `<a class="featured-item" data-nav href="${gamePath(id)}?mode=daily" style="--accent:${g.accent};--ink:${g.ink}"><span class="featured-art">${thumbnail(g)}</span><span><b>${g.name}</b><small>${store.result(id, day) ? 'Completed' : g.categories[0]}</small></span>${icon(store.result(id, day) ? 'check' : 'arrow', 17)}</a>`;
-    })
-    .join('')}</div></section>
-  <section class="home-section library-section" id="library"><div class="section-heading"><div><h2>Game library <span class="counter">14</span></h2><p>Find your next game.</p></div><label class="search">${icon('search', 17)}<input type="search" aria-label="Search games" placeholder="Search games…" value="${esc(search)}"></label></div><div class="filterbar"><div class="filters" aria-label="Categories">${categories.map((val) => `<button data-category="${val}" aria-pressed="${category === val}">${val}</button>`).join('')}</div><div class="collections"><button data-collection="recent" aria-pressed="${collection === 'recent'}">${icon('clock', 16)} Recent</button><button data-collection="favorites" aria-pressed="${collection === 'favorites'}">${icon('star', 16)} Favorites</button></div></div><div class="card-grid" id="grid"></div></section>
+  return `<section class="spotlight" aria-label="Featured games">${featuredView()}</section>
+  <section class="library-section" id="library" aria-label="Game library">
+    <div class="section-heading"><div><h2 id="library-title">Game library <span class="counter">14</span></h2><p class="sr-only" id="library-count" role="status"></p></div><a href="/daily/" data-nav class="text-link library-daily">Daily challenges ${icon('arrow', 16)}</a></div>
+    <div class="filterbar"><div class="filters" aria-label="Categories">${categories.map((val) => `<button data-category="${val}" aria-pressed="${category === val}">${val}</button>`).join('')}</div><div class="collections"><button data-collection="recent" aria-pressed="${collection === 'recent'}">${icon('clock', 16)} Recent</button><button data-collection="favorites" aria-pressed="${collection === 'favorites'}">${icon('star', 16)} Favorites</button></div></div>
+    <div class="card-grid" id="grid"></div>
+  </section>
   <aside class="library-summary"><span>${icon('calendar')} <b>${completed} of 12</b> daily challenges completed</span><span>${icon('flame')} <b>${streak(day)}</b> day streak</span><a data-nav href="/stats/" class="text-link">Personal stats ${icon('arrow', 16)}</a></aside>`;
 }
 function portableLinks(root: ParentNode) {
@@ -89,7 +149,9 @@ function populate() {
   const grid = document.getElementById('grid');
   if (!grid) return;
   const list =
-    collection === 'recent' ? store.state.recent.map(gameFor).filter((g): g is GameMeta => !!g) : games;
+    collection === 'recent'
+      ? store.state.recent.map(gameFor).filter((g): g is GameMeta => !!g)
+      : libraryOrder.map((id) => gameFor(id)!);
   const q = search.trim().toLowerCase();
   const filtered = list.filter(
     (g) =>
@@ -101,6 +163,12 @@ function populate() {
   grid.innerHTML = filtered.length
     ? filtered.map(card).join('')
     : `<div class="empty">${q ? 'No games match your search.' : collection === 'favorites' ? 'Favorite games using the star on a game card.' : collection === 'recent' ? 'Your recently played games will appear here.' : 'No games in this view.'}</div>`;
+  const main = get(app, '#main');
+  main.classList.toggle('library-filtered', !!q || collection !== 'all');
+  const label =
+    collection === 'favorites' ? 'Saved games' : collection === 'recent' ? 'Recently played' : 'Game library';
+  get(app, '#library-title').innerHTML = `${label} <span class="counter">${filtered.length}</span>`;
+  get(app, '#library-count').textContent = `${filtered.length} games shown`;
   portableLinks(grid);
 }
 function dailyPage() {
@@ -172,6 +240,9 @@ function render() {
   active = false;
   routeToken++;
   const { pathname, search: query } = route();
+  const params = new URLSearchParams(query);
+  const view = params.get('view');
+  if (pathname === '/') collection = view === 'favorites' || view === 'recent' ? view : 'all';
   const path = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') + '/';
   const game = path.match(/^\/games\/([a-z-]+)\/$/)?.[1];
   const g = game ? gameFor(game) : undefined;
@@ -187,14 +258,13 @@ function render() {
           : path === '/'
             ? library()
             : `<section class="page-intro"><h1>Page not found</h1><a data-nav href="/" class="btn primary">Return to the arcade</a></section>`;
-  app.innerHTML =
-    header(path) +
-    `<main class="wrap ${g ? 'game-main' : ''}" id="main" tabindex="-1">${body}</main>` +
-    footer;
+  app.innerHTML = `<div class="arcade-shell">${sidebar(path)}<div class="arcade-content">${header(path)}
+    <main class="wrap ${g ? 'game-main' : ''}" id="main" tabindex="-1">${body}</main>
+    ${footer}</div></div>`;
   applyTheme();
   populate();
   portableLinks(app);
-  if (g && new URLSearchParams(query).get('mode') === 'daily')
+  if (g && params.get('mode') === 'daily')
     app.querySelector<HTMLElement>('[data-start="daily"]:not([disabled])')?.focus({ preventScroll: true });
 }
 function navigate(url: string) {
@@ -296,12 +366,22 @@ app.addEventListener('click', (e) => {
     populate();
   }
   if (el.dataset.collection) {
-    const next = el.dataset.collection as typeof collection;
-    collection = collection === next ? 'all' : next;
-    app
-      .querySelectorAll<HTMLElement>('[data-collection]')
-      .forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.collection === collection)));
-    populate();
+    const next = el.dataset.collection;
+    navigate(collection === next ? '/' : '/?view=' + next);
+    get(app, `[data-collection="${next}"]`).focus({ preventScroll: true });
+  }
+  if (el.dataset.featureIndex || el.dataset.featureStep) {
+    const step = Number(el.dataset.featureStep ?? 0);
+    featuredIndex = el.dataset.featureIndex
+      ? Number(el.dataset.featureIndex)
+      : (featuredIndex + step + showcase.length) % showcase.length;
+    const panel = get(app, '.spotlight');
+    panel.innerHTML = featuredView();
+    portableLinks(panel);
+    get(
+      panel,
+      step ? `[data-feature-step="${step}"]` : `[data-feature-dot][data-feature-index="${featuredIndex}"]`,
+    ).focus({ preventScroll: true });
   }
   const mode = el.dataset.start || el.dataset.restart;
   if (mode) {
@@ -326,6 +406,26 @@ app.addEventListener('click', (e) => {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+});
+app.addEventListener('submit', (event) => {
+  if (!(event.target instanceof HTMLFormElement) || !event.target.matches('.dashboard-search')) return;
+  event.preventDefault();
+  if (route().pathname !== '/') navigate('/');
+  else populate();
+});
+document.addEventListener('keydown', (event) => {
+  const target = event.target;
+  if (
+    event.key !== '/' ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    active ||
+    (target instanceof HTMLElement && (target.matches('input, textarea, select') || target.isContentEditable))
+  )
+    return;
+  event.preventDefault();
+  get(app, '#game-search').focus();
 });
 app.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;

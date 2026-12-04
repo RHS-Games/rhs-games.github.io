@@ -116,17 +116,3 @@ export function thumbnail(game: GameMeta) {
   ).join('');
   return `<svg class="thumb-art" viewBox="0 0 300 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 28h300M0 56h300M0 84h300M0 112h300M25 0v140M50 0v140M75 0v140M100 0v140M125 0v140M150 0v140M175 0v140M200 0v140M225 0v140M250 0v140M275 0v140" stroke="currentColor" opacity=".12"/><circle cx="150" cy="70" r="56" fill="currentColor" opacity=".055"/>${specks}<g transform="translate(150 71)" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${art[game.id]}</g></svg>`;
 }
-export function heroArt() {
-  return `<svg class="hero-art" viewBox="0 0 570 340" fill="none" aria-hidden="true">
-  <defs><pattern id="hero-grid" width="29" height="29" patternUnits="userSpaceOnUse"><path d="M29 0H0V29" stroke="#c2afff" opacity=".15"/></pattern></defs>
-  <path d="M43 0H570V340H43z" fill="url(#hero-grid)"/><g stroke="#9883dd" opacity=".55"><circle cx="345" cy="167" r="144"/><circle cx="345" cy="167" r="118" stroke-dasharray="3 7"/><circle cx="345" cy="167" r="93"/><path d="M345 5v324M178 167h332"/></g>
-  <path d="m345 49 116 68v102l-116 68-116-68V117z" fill="#221842" stroke="#8065c8" stroke-width="2"/>
-  <path d="m345 65 102 60-102 60-102-60z" fill="#ab90fa" stroke="#d1bfff" stroke-width="2"/>
-  <path d="m243 125 102 60v86l-102-60z" fill="#553a96" stroke="#9d7ee5" stroke-width="2"/>
-  <path d="m447 125-102 60v86l102-60z" fill="#382565" stroke="#9d7ee5" stroke-width="2"/>
-  <path d="m345 88 62 37-62 37-62-37z" fill="#392565"/><path d="m346 101-22 25 18 3-5 20 26-28-20-2 9-15z" fill="#d9caff"/>
-  <path d="m262 155 62 37m-62-16 40 24m-40-3 26 15m84-7 53-31m-53 50 53-31" stroke="#bda4f9" stroke-width="2" opacity=".7"/>
-  <path d="M221 61h-34v31m283-31h34v31m-34 178h34v-31m-283 31h-34v-31" stroke="#b8a0fc" stroke-width="2"/>
-  <g fill="#d9c7ff"><circle cx="131" cy="110" r="3"/><circle cx="513" cy="142" r="4"/><circle cx="212" cy="234" r="3"/><circle cx="449" cy="50" r="3"/><path d="M467 232h16v2h-16zM474 225h2v16h-2zM164 179h14v2h-14zM170 173h2v14h-2z"/></g>
-  </svg>`;
-}

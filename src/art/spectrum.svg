@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 470" fill="none">
+<defs><linearGradient id="sp-bg" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#121b46"/><stop offset=".56" stop-color="#63458b"/><stop offset="1" stop-color="#f989a6"/></linearGradient><linearGradient id="sp-gem" x2=".9" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fbf3ff"/><stop offset=".4" stop-color="#9bd9fd"/><stop offset="1" stop-color="#8973f5"/></linearGradient><linearGradient id="sp-light" x2="1" y2="0" gradientUnits="objectBoundingBox"><stop stop-color="#f1e2ff" stop-opacity="0"/><stop offset="1" stop-color="#f9d9ff"/></linearGradient><pattern id="sp-stars" width="88" height="76" patternUnits="userSpaceOnUse"><circle cx="17" cy="14" r="1.2" fill="#fff1f9"/><circle cx="65" cy="53" r="1" fill="#d4d1ff"/><path d="M43 31v6m-3-3h6" stroke="#f2e2ff" opacity=".6"/></pattern></defs>
+<path d="M0 0h920v470H0z" fill="url(#sp-bg)"/>
+<path d="M0 0h920v362H0z" fill="url(#sp-stars)" opacity=".52"/>
+<ellipse cx="651" cy="215" rx="204" ry="189" fill="#f5b0dc" opacity=".24"/>
+<ellipse cx="651" cy="215" rx="179" ry="161" stroke="#fbdfff" opacity=".58"/>
+<ellipse cx="651" cy="215" rx="214" ry="195" stroke="#d9afff" stroke-dasharray="2 9" opacity=".8"/>
+<path d="M0 352 152 311 264 350l166-58 129 51 120-68 103 37 138-89v247H0z" fill="#343358"/>
+<path d="m0 386 178-27 123 14 141-45 132 50 87-43 112 19 147-66v182H0z" fill="#242342"/>
+<path d="m22 469 356-78 267 10 275-52m-795 121 295-46 205 3 295-39" stroke="#c066a6" opacity=".56"/>
+<path d="m56 194 493 37 1 12-489-47z" fill="url(#sp-light)" opacity=".63"/>
+<path d="m684 213 236-106v40l-224 77z" fill="#ffd399" opacity=".67"/><path d="m693 228 227-62v37l-220 41z" fill="#ff9cba" opacity=".72"/><path d="m698 246 222-24v40l-217-5z" fill="#c9abff" opacity=".72"/><path d="m703 262 217 16v43l-229-51z" fill="#7fd8ff" opacity=".72"/>
+<path d="m651 73 118 153-48 105-143 22-55-104 62-128z" fill="#a98af9" stroke="#ede2ff" stroke-width="2"/>
+<path d="m651 73 38 115-104-67z" fill="#eee4ff"/><path d="m585 121 104 67-64 108-102-47z" fill="url(#sp-gem)"/>
+<path d="m651 73 118 153-80-38z" fill="#8a6ae4"/><path d="m689 188 80 38-48 105-96-35z" fill="#d295f6"/>
+<path d="m523 249 102 47-47 57z" fill="#a895ef"/><path d="m625 296 96 35-143 22z" fill="#5a55a6"/>
+<path d="m523 249 102 47 64-108 80 38m-118-153 38 115-104-67m40 175-47 57" stroke="#f4e7ff" stroke-width="2" opacity=".85"/>
+<path d="M568 391c44 11 127 10 176-16-30 27-116 44-176 16z" fill="#f3a3e5" opacity=".55"/>
+<path d="m484 125 17-28 15 18-15 25zM789 303l22-36 17 34-20 23zM764 104l11-23 23 15-12 20z" fill="#eac9ff" opacity=".84"/>
+</svg>
