@@ -20,7 +20,7 @@ npm run preview
 
 ## Deployment
 
-[The GitHub Actions workflow](.github/workflows/pages.yml) tests and builds each push to `main`, then deploys `dist/` to GitHub Pages. The repository's Pages source is **GitHub Actions**. The site uses root-relative asset URLs for the organization-level domain. [The route build step](scripts/routes.mjs) gives every game and dashboard a real `index.html` so direct links and refreshes work on static hosting.
+[The GitHub Actions workflow](.github/workflows/pages.yml) tests and builds pull requests and pushes to `main`. It deploys `dist/` to GitHub Pages from `main`. The repository's Pages source is **GitHub Actions**. The site uses root-relative asset URLs for the organization-level domain. [The route build step](scripts/routes.mjs) gives every game and dashboard a real `index.html` so direct links and refreshes work on static hosting.
 
 ## Architecture
 
