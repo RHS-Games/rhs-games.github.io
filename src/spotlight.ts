@@ -50,10 +50,12 @@ export function mountSpotlight(
   const copy = document.createElement('div');
   copy.className = 'spotlight-copy';
   const length = games.length;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let position = initial;
   let shown = -1;
   let target = initial;
   let frame = 0;
+  let wheel: { goal: number; velocity: number; inputAt: number; frameAt: number } | undefined;
 
   function paint(next: number) {
     position = next;
@@ -88,11 +90,12 @@ export function mountSpotlight(
 
   function snap(next: number) {
     cancelAnimationFrame(frame);
+    wheel = undefined;
     target = next;
     const selected = wrap(next, length);
     onSelect(selected);
     status.textContent = `Featured game: ${games[selected].name}`;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || Math.abs(next - position) < 0.01) {
+    if (reducedMotion.matches || Math.abs(next - position) < 0.01) {
       paint(selected);
       target = selected;
       return;
@@ -114,6 +117,62 @@ export function mountSpotlight(
   const options = { signal: events.signal };
   let drag: { id: number; x: number; y: number; from: number; step: number; moving: boolean } | undefined;
   let suppressClick = false;
+
+  function animateWheel(now: number) {
+    if (!wheel) return;
+    const elapsed = clamp(now - wheel.frameAt, 0, 32);
+    const idle = now - wheel.inputAt;
+    wheel.frameAt = now;
+    if (reducedMotion.matches) {
+      const next = Math.round(wheel.goal);
+      if (idle > 65) snap(next);
+      else {
+        paint(next);
+        frame = requestAnimationFrame(animateWheel);
+      }
+      return;
+    }
+    if (idle > 65) {
+      const decay = Math.exp(-elapsed / 58);
+      wheel.goal += wheel.velocity * 58 * (1 - decay);
+      wheel.velocity *= decay;
+      if (Math.abs(wheel.velocity) < 0.001 || idle > 230) {
+        snap(Math.round(wheel.goal));
+        return;
+      }
+    }
+    paint(position + (wheel.goal - position) * (1 - Math.exp(-elapsed / 30)));
+    frame = requestAnimationFrame(animateWheel);
+  }
+
+  stage.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey || drag?.moving) return;
+      const unit =
+        event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? 16
+          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
+            ? stage.clientWidth
+            : 1;
+      const distance = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (!distance) return;
+      event.preventDefault();
+      const now = performance.now();
+      const advance = clamp((distance * unit) / clamp(stage.clientWidth * 0.26, 96, 155), -3, 3);
+      if (!wheel) {
+        cancelAnimationFrame(frame);
+        wheel = { goal: position, velocity: 0, inputAt: now - 44, frameAt: now };
+        frame = requestAnimationFrame(animateWheel);
+      }
+      const speed = advance / clamp(now - wheel.inputAt, 18, 70);
+      const previous = Math.sign(speed) === Math.sign(wheel.velocity) ? wheel.velocity : 0;
+      wheel.velocity = clamp(previous * 0.35 + speed * 0.65, -0.016, 0.016);
+      wheel.goal += advance;
+      wheel.inputAt = now;
+    },
+    { ...options, passive: false },
+  );
 
   stage.addEventListener(
     'pointerdown',
@@ -145,6 +204,7 @@ export function mountSpotlight(
         }
         if (Math.abs(dx) <= 8) return;
         cancelAnimationFrame(frame);
+        wheel = undefined;
         drag.from = position;
         drag.moving = true;
         suppressClick = true;
