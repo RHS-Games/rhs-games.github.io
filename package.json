@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "tsc && vite build && node scripts/routes.mjs",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "build:offline": "node scripts/portable.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

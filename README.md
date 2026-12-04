@@ -22,6 +22,10 @@ npm run preview
 
 [The GitHub Actions workflow](.github/workflows/pages.yml) tests and builds pull requests and pushes to `main`. It deploys `dist/` to GitHub Pages from `main`. The repository's Pages source is **GitHub Actions**. The site uses root-relative asset URLs for the organization-level domain. [The route build step](scripts/routes.mjs) gives every game and dashboard a real `index.html` so direct links and refreshes work on static hosting.
 
+## Offline preview
+
+Download **RHS-Unblocked-offline** from a pull request's GitHub Actions run, unzip it, and open `RHS-Unblocked.html` in your browser. All 14 games are bundled. To make the file locally, run `npm run build:offline`. Browser settings determine whether progress is saved for a local HTML file. Online and offline copies keep separate progress.
+
 ## Architecture
 
 - [Game registry](src/registry.ts) defines game IDs, routes, categories, controls and visual identity. Each module in [src/games](src/games) exports `play(context)` and loads only when someone starts that game.

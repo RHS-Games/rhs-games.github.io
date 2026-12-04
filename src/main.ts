@@ -5,6 +5,11 @@ import { store, streak, storageAvailable, type Mode } from './store.ts';
 import { context, type Play } from './game.ts';
 import { copy, esc, fmt, get, heroArt, icon, thumbnail, tone } from './ui.ts';
 
+const portable = import.meta.env.MODE === 'portable';
+const route = () =>
+  portable
+    ? new URL(location.hash.startsWith('#/') ? location.hash.slice(1) : '/', 'https://rhs-games.github.io')
+    : location;
 const modules = import.meta.glob<{ play: Play }>('./games/*.ts');
 const app = get(document, '#app');
 let day = dailyId(),
@@ -74,6 +79,12 @@ function library() {
   <section class="home-section library-section" id="library"><div class="section-heading"><div><h2>Game library <span class="counter">14</span></h2><p>Find your next game.</p></div><label class="search">${icon('search', 17)}<input type="search" aria-label="Search games" placeholder="Search games…" value="${esc(search)}"></label></div><div class="filterbar"><div class="filters" aria-label="Categories">${categories.map((val) => `<button data-category="${val}" aria-pressed="${category === val}">${val}</button>`).join('')}</div><div class="collections"><button data-collection="recent" aria-pressed="${collection === 'recent'}">${icon('clock', 16)} Recent</button><button data-collection="favorites" aria-pressed="${collection === 'favorites'}">${icon('star', 16)} Favorites</button></div></div><div class="card-grid" id="grid"></div></section>
   <aside class="library-summary"><span>${icon('calendar')} <b>${completed} of 12</b> daily challenges completed</span><span>${icon('flame')} <b>${streak(day)}</b> day streak</span><a data-nav href="/stats/" class="text-link">Personal stats ${icon('arrow', 16)}</a></aside>`;
 }
+function portableLinks(root: ParentNode) {
+  if (!portable) return;
+  for (const link of root.querySelectorAll<HTMLAnchorElement>('a[data-nav][href^="/"]')) {
+    link.setAttribute('href', '#' + link.getAttribute('href'));
+  }
+}
 function populate() {
   const grid = document.getElementById('grid');
   if (!grid) return;
@@ -90,6 +101,7 @@ function populate() {
   grid.innerHTML = filtered.length
     ? filtered.map(card).join('')
     : `<div class="empty">${q ? 'No games match your search.' : collection === 'favorites' ? 'Favorite games using the star on a game card.' : collection === 'recent' ? 'Your recently played games will appear here.' : 'No games in this view.'}</div>`;
+  portableLinks(grid);
 }
 function dailyPage() {
   const complete = dailyGames.filter((game) => store.result(game.id, day));
@@ -159,7 +171,8 @@ function render() {
   abort = undefined;
   active = false;
   routeToken++;
-  const path = location.pathname === '/' ? '/' : location.pathname.replace(/\/+$/, '') + '/';
+  const { pathname, search: query } = route();
+  const path = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') + '/';
   const game = path.match(/^\/games\/([a-z-]+)\/$/)?.[1];
   const g = game ? gameFor(game) : undefined;
   document.title = g ? `${g.name} · RHS-Unblocked` : 'RHS-Unblocked · The daily arcade';
@@ -180,11 +193,13 @@ function render() {
     footer;
   applyTheme();
   populate();
-  if (g && new URLSearchParams(location.search).get('mode') === 'daily')
+  portableLinks(app);
+  if (g && new URLSearchParams(query).get('mode') === 'daily')
     app.querySelector<HTMLElement>('[data-start="daily"]:not([disabled])')?.focus({ preventScroll: true });
 }
 function navigate(url: string) {
-  if (location.pathname + location.search !== url) history.pushState({}, '', url);
+  const current = route();
+  if (current.pathname + current.search !== url) history.pushState({}, '', portable ? '#' + url : url);
   scrollTo(0, 0);
   render();
 }
@@ -232,6 +247,7 @@ async function start(g: GameMeta, mode: Mode) {
         const r = store.record({ id: g.id, day: sessionDay, mode, score, max, summary, parts });
         tools.innerHTML = '';
         stage.innerHTML = `<div class="game-screen result-screen"><div class="eyebrow">${icon('trophy', 17)} ${mode === 'daily' ? 'Daily result' : 'Final result'}</div><h2>${esc(r.summary)}</h2><p>${mode === 'daily' ? displayDay(sessionDay) : 'Unlimited play'}</p>${parts?.length ? `<ul class="parts">${parts.map((p) => `<li><b>${esc(p.label)}</b><span>${esc(p.value)}</span></li>`).join('')}</ul>` : ''}<div class="button-row"><button class="btn game-primary" data-start="practice">${g.daily ? 'Play practice' : 'Play again'}</button><button class="btn subtle" id="share-result">${icon('copy', 16)} Copy result</button>${g.daily ? '<a class="btn subtle" href="/daily/" data-nav>Daily dashboard</a>' : ''}</div></div>`;
+        portableLinks(stage);
         get(stage, '[data-start]').focus({ preventScroll: true });
         get(stage, '#share-result').addEventListener(
           'click',
@@ -256,11 +272,11 @@ app.addEventListener('click', (e) => {
   if (el instanceof HTMLAnchorElement && el.hasAttribute('data-nav')) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
-    navigate(el.pathname + el.search);
+    navigate(el.getAttribute('href')!.replace(/^#/, ''));
     return;
   }
   if ('random' in el.dataset) {
-    const pool = games.filter((g) => gamePath(g.id) !== location.pathname);
+    const pool = games.filter((g) => gamePath(g.id) !== route().pathname);
     navigate(gamePath(pool[Math.floor(Math.random() * pool.length)].id));
   }
   if (el.dataset.fav) {
@@ -289,7 +305,7 @@ app.addEventListener('click', (e) => {
   }
   const mode = el.dataset.start || el.dataset.restart;
   if (mode) {
-    const g = gameFor(location.pathname.split('/')[2]);
+    const g = gameFor(route().pathname.split('/')[2]);
     if (g) void start(g, mode as Mode);
   }
   if ('shareDaily' in el.dataset) {
@@ -344,6 +360,11 @@ app.addEventListener('change', (e) => {
   }
 });
 window.addEventListener('popstate', render);
+if (portable)
+  get(document, '.skip').addEventListener('click', (event) => {
+    event.preventDefault();
+    get(document, '#main').focus();
+  });
 function updateClock() {
   const now = Date.now(),
     current = dailyId(now);
