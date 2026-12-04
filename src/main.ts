@@ -72,7 +72,7 @@ function library() {
     })
     .join('')}</div></section>
   <section class="home-section library-section" id="library"><div class="section-heading"><div><h2>Game library <span class="counter">14</span></h2><p>Find your next game.</p></div><label class="search">${icon('search', 17)}<input type="search" aria-label="Search games" placeholder="Search games…" value="${esc(search)}"></label></div><div class="filterbar"><div class="filters" aria-label="Categories">${categories.map((val) => `<button data-category="${val}" aria-pressed="${category === val}">${val}</button>`).join('')}</div><div class="collections"><button data-collection="recent" aria-pressed="${collection === 'recent'}">${icon('clock', 16)} Recent</button><button data-collection="favorites" aria-pressed="${collection === 'favorites'}">${icon('star', 16)} Favorites</button></div></div><div class="card-grid" id="grid"></div></section>
-  <aside class="library-summary"><span>${icon('calendar')} <b>${completed} of 12</b> daily challenges completed</span><a data-nav href="/stats/" class="text-link">Personal stats ${icon('arrow', 16)}</a></aside>`;
+  <aside class="library-summary"><span>${icon('calendar')} <b>${completed} of 12</b> daily challenges completed</span><span>${icon('flame')} <b>${streak(day)}</b> day streak</span><a data-nav href="/stats/" class="text-link">Personal stats ${icon('arrow', 16)}</a></aside>`;
 }
 function populate() {
   const grid = document.getElementById('grid');

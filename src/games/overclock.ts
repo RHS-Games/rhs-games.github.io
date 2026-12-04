@@ -225,19 +225,20 @@ export const play: Play = (ctx) => {
       };
     }
     if (mode === 3) {
-      goal.textContent = 'Choose the pair with the greater total.';
-      const a = randInt(rng, 8, 38),
-        b = randInt(rng, 13, 39),
-        diff = randInt(rng, 1, Math.max(2, 11 - tier)),
-        d = randInt(rng, 12, 36);
-      const correct = rng() < 0.5 ? 0 : 1,
-        other = a + b + (correct ? -diff : diff);
-      const values = [
-        [d, other - d],
-        [a, b],
-      ];
-      const winner = values[0][0] + values[0][1] > a + b ? 0 : 1;
-      task.innerHTML = `<div class="choices">${values.map(([x, y], i) => `<button class="btn subtle" data-choice="${i}">${x} + ${y}</button>`).join('')}</div>`;
+      goal.textContent = 'Choose the cluster with more dots.';
+      const smaller = randInt(rng, 7, 13) + Math.min(6, tier);
+      const larger = smaller + randInt(rng, 1, Math.max(2, 5 - tier));
+      const values = shuffle([smaller, larger], rng);
+      const winner = values.indexOf(larger);
+      task.innerHTML = `<div class="choices over-comparison">${values
+        .map((count, i) => {
+          const dots = shuffle(
+            Array.from({ length: 28 }, (_, n) => n),
+            rng,
+          ).slice(0, count);
+          return `<button class="btn subtle" data-choice="${i}" aria-label="Cluster ${i + 1}, ${count} dots"><svg viewBox="0 0 160 84" aria-hidden="true">${dots.map((n) => `<circle cx="${14 + (n % 7) * 22 + randInt(rng, -4, 4)}" cy="${12 + Math.floor(n / 7) * 20 + randInt(rng, -3, 3)}" r="${randInt(rng, 3, 6)}" fill="currentColor"/>`).join('')}</svg></button>`;
+        })
+        .join('')}</div>`;
       task.querySelectorAll('button').forEach((button, i) =>
         button.addEventListener('click', () => {
           if (!paused) complete(i === winner);

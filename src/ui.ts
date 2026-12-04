@@ -32,8 +32,12 @@ export const esc = (value: unknown) =>
   );
 export const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 export const fmt = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(n);
-export const time = (ms: number) =>
-  `${Math.floor(ms / 60_000)}:${((ms / 1000) % 60).toFixed(2).padStart(5, '0')}`;
+export function time(ms: number) {
+  const centiseconds = Math.floor(ms / 10);
+  const minutes = Math.floor(centiseconds / 6000);
+  const seconds = (centiseconds % 6000) / 100;
+  return `${minutes}:${seconds.toFixed(2).padStart(5, '0')}`;
+}
 export function get<T extends HTMLElement = HTMLElement>(root: ParentNode, selector: string) {
   return root.querySelector<T>(selector)!;
 }

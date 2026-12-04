@@ -1485,3 +1485,15 @@ input[type='range'] {
     min-height: 48px;
   }
 }
+.over-comparison {
+  max-width: 600px;
+  margin-inline: auto;
+}
+.over-comparison button {
+  color: var(--brand);
+  padding: 10px;
+}
+.over-comparison svg {
+  width: 100%;
+  max-height: 160px;
+}
