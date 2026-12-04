@@ -333,16 +333,40 @@ body {
 }
 
 .spotlight-stage {
+  --front-width: 66%;
+  --near-distance: 30.5%;
+  --far-distance: 9.3%;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   height: clamp(286px, 26.8vw, 414px);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
   margin-inline: -4px;
 }
 
-.spotlight-main,
-.spotlight-peek {
+.spotlight-stage.is-dragging,
+.spotlight-stage.is-dragging * {
+  cursor: grabbing;
+}
+
+.spotlight-slide {
   position: absolute;
+  left: calc(
+    50% + var(--slide-side) *
+      (
+        var(--slide-near) * var(--near-distance) + var(--slide-far) * var(--far-distance) +
+          var(--slide-edge) * 18%
+      )
+  );
+  width: calc(var(--front-width) - var(--slide-near) * (var(--front-width) - 23%) - var(--slide-far) * 4%);
+  top: calc(4px + var(--slide-near) * 22px + var(--slide-far) * 14px);
+  bottom: calc(7px + var(--slide-near) * 18px + var(--slide-far) * 14px);
+  transform: translateX(-50%) perspective(760px)
+    rotateY(calc(var(--slide-side) * (var(--slide-near) * 13deg + var(--slide-far) * 9deg)));
+  opacity: var(--slide-opacity);
+  isolation: isolate;
   overflow: hidden;
   border-radius: 14px;
   background: #182b36;
@@ -350,10 +374,24 @@ body {
 }
 
 .spotlight-main {
-  inset: 4px 17% 7px;
-  z-index: 3;
   box-shadow: 0 8px 24px #07121a80;
-  isolation: isolate;
+}
+
+.spotlight-select {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.spotlight-select:focus-visible {
+  outline-offset: -5px;
+}
+
+.spotlight-select:hover {
+  background: #b4deff16;
 }
 
 .game-cover,
@@ -370,10 +408,10 @@ body {
     var(--ink);
 }
 
-.spotlight-main .game-cover {
+.spotlight-slide .game-cover {
   position: absolute;
   inset: 0;
-  object-position: 67% center;
+  object-position: calc(67% + 5% * var(--slide-near)) center;
   z-index: -2;
 }
 
@@ -387,58 +425,12 @@ body {
     linear-gradient(0deg, #09131ccf, transparent 48%);
 }
 
-.spotlight-peek {
-  padding: 0;
-  width: 23%;
-  inset-block: 26px 25px;
-  z-index: 2;
-  transition:
-    filter 0.18s,
-    transform 0.18s;
-}
-
-.spotlight-peek .game-cover {
-  object-position: 72% center;
-}
-
-.spotlight-peek::after {
+.spotlight-slide:not(.spotlight-main)::after {
   position: absolute;
   content: '';
   inset: 0;
+  z-index: -1;
   background: linear-gradient(0deg, #12232e84, #18253430 70%);
-}
-
-.spotlight-peek:hover,
-.spotlight-peek:focus-visible {
-  filter: brightness(1.23);
-  transform: translateY(-3px);
-}
-
-.peek-left.peek-1 {
-  left: 8%;
-  transform: perspective(760px) rotateY(-13deg);
-}
-
-.peek-right.peek-1 {
-  right: 8%;
-  transform: perspective(760px) rotateY(13deg);
-}
-
-.peek-2 {
-  inset-block: 40px 39px;
-  width: 19%;
-  opacity: 0.83;
-  z-index: 1;
-}
-
-.peek-left.peek-2 {
-  left: 0.7%;
-  transform: perspective(760px) rotateY(-22deg);
-}
-
-.peek-right.peek-2 {
-  right: 0.7%;
-  transform: perspective(760px) rotateY(22deg);
 }
 
 .spotlight-copy {
@@ -447,6 +439,7 @@ body {
   bottom: clamp(18px, 3.3vw, 44px);
   max-width: min(42ch, 89%);
   color: #f9fbff;
+  opacity: var(--slide-copy-opacity);
 }
 
 .spotlight-category {
@@ -643,16 +636,10 @@ body {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .spotlight-main {
-    inset-inline: 13%;
-  }
-
-  .peek-left.peek-1 {
-    left: 6%;
-  }
-
-  .peek-right.peek-1 {
-    right: 6%;
+  .spotlight-stage {
+    --front-width: 74%;
+    --near-distance: 32.5%;
+    --far-distance: 7.3%;
   }
 }
 
@@ -740,21 +727,11 @@ body {
   }
 
   .spotlight-stage {
+    --front-width: 92%;
+    --near-distance: 39.5%;
+    --far-distance: 6%;
     height: clamp(270px, 54vw, 330px);
     margin-inline: 0;
-  }
-
-  .spotlight-main {
-    inset-inline: 4%;
-  }
-
-  .spotlight-peek.peek-1 {
-    display: none;
-  }
-
-  .peek-2 {
-    width: 21%;
-    inset-block: 23px 23px;
   }
 
   .spotlight-copy h1 {
@@ -793,7 +770,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spotlight-peek,
   .library-section .game-cover {
     transition: none;
   }
